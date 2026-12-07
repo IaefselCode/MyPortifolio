@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import FileUpload from "@/components/file-upload";
+import { fileUrl } from "@/lib/file-url";
 
 export default function ProfilePage() {
   const [form, setForm] = useState<any>(null);
@@ -62,7 +63,7 @@ export default function ProfilePage() {
           <label className="text-sm font-medium block mb-1">CV / Resume</label>
           <FileUpload value={form.cvUrl || ""} onChange={(url) => setForm({ ...form, cvUrl: url })} accept=".pdf,application/pdf" />
           {form.cvUrl && (
-            <a href={form.cvUrl} target="_blank" className="text-xs text-muted-foreground hover:underline mt-1 inline-block">View current CV</a>
+            <a href={fileUrl(form.cvUrl)} target="_blank" className="text-xs text-muted-foreground hover:underline mt-1 inline-block">View current CV</a>
           )}
         </div>
         <div>

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { FileText } from "lucide-react";
+import { fileUrl } from "@/lib/file-url";
 
 export default function FileUpload({
   value,
@@ -26,7 +27,13 @@ export default function FileUpload({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      if (value && (value.startsWith("/uploads/") || value.startsWith("http"))) formData.append("oldUrl", value);
+      if (
+        value &&
+        (value.startsWith("uploads/") ||
+          value.startsWith("/uploads/") ||
+          value.startsWith("http"))
+      )
+        formData.append("oldUrl", value);
       const res = await fetch("/api/upload", { method: "POST", body: formData });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Upload failed");
@@ -48,9 +55,9 @@ export default function FileUpload({
                 <FileText className="size-5 text-muted-foreground" />
               </div>
             ) : accept.includes("video") ? (
-              <video src={value} className="size-12 rounded border object-cover shrink-0" />
+              <video src={fileUrl(value)} className="size-12 rounded border object-cover shrink-0" />
             ) : (
-              <img src={value} alt="" className="size-12 rounded border object-cover shrink-0" />
+              <img src={fileUrl(value)} alt="" className="size-12 rounded border object-cover shrink-0" />
             )}
             <button
               type="button"

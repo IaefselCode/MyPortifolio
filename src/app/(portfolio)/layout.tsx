@@ -1,4 +1,3 @@
-import Navbar from "@/components/navbar";
 import { FlickeringGrid } from "@/components/magicui/flickering-grid";
 
 export default function PortfolioLayout({ children }: { children: React.ReactNode }) {
@@ -18,7 +17,6 @@ export default function PortfolioLayout({ children }: { children: React.ReactNod
       <div className="relative z-10 max-w-2xl mx-auto pt-16 pb-24 sm:pt-20 px-6">
         {children}
       </div>
-      <Navbar />
     </>
   );
 }

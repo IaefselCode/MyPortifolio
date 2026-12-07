@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { Timeline, TimelineItem, TimelineConnectItem } from "@/components/timeline";
 import { getIcon } from "@/lib/icons-map";
+import { fileUrl } from "@/lib/file-url";
 import Markdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
 
@@ -57,7 +58,7 @@ export default function HackathonsSection({ hackathons }: { hackathons: Hackatho
               <TimelineConnectItem className="flex items-start justify-center">
                 {hackathon.image ? (
                   <img
-                    src={hackathon.image}
+                    src={fileUrl(hackathon.image)}
                     alt={hackathon.title}
                     className="size-10 bg-card z-10 shrink-0 overflow-hidden p-1 border rounded-full shadow ring-2 ring-border object-contain flex-none"
                   />

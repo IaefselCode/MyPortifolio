@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { put } from "@vercel/blob";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { deleteFile } from "@/lib/delete-file";
+import { filesClient, hasFileStorage, UPLOADS_BUCKET } from "@/lib/files";
 
 export async function POST(req: Request) {
   try {
@@ -15,17 +15,26 @@ export async function POST(req: Request) {
 
     const ext = file.name.split(".").pop();
     const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const key = `uploads/${filename}`;
 
-    const useBlob = !!process.env.BLOB_READ_WRITE_TOKEN;
-
-    if (useBlob) {
-      const arrayBuffer = await file.arrayBuffer();
-      const blob = await put(filename, arrayBuffer, { access: "public" });
-      return NextResponse.json({ url: blob.url });
+    if (hasFileStorage()) {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const stored = await filesClient().upload(key, buffer, {
+        contentType: file.type || "application/octet-stream",
+      });
+      const storedKey = stored.key || key;
+      // The bucket is private: the key is the stored value, reads need a presigned URL.
+      return NextResponse.json({ url: storedKey, key: storedKey });
     }
 
     if (process.env.VERCEL_ENV === "production") {
-      return NextResponse.json({ error: "Blob storage not configured — add BLOB_READ_WRITE_TOKEN in Vercel dashboard > Storage > Blob" }, { status: 500 });
+      return NextResponse.json(
+        {
+          error:
+            "Object storage not configured — set AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY for the Neon uploads bucket",
+        },
+        { status: 500 },
+      );
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -42,12 +51,11 @@ export async function POST(req: Request) {
 
 export async function GET() {
   try {
-    const useBlob =
-      process.env.BLOB_READ_WRITE_TOKEN || process.env.VERCEL_ENV === "production";
     return NextResponse.json({
       env: process.env.VERCEL_ENV || "not set",
-      hasBlobToken: !!process.env.BLOB_READ_WRITE_TOKEN,
-      useBlob,
+      provider: "neon-object-storage",
+      bucket: UPLOADS_BUCKET,
+      hasFileStorage: hasFileStorage(),
       node: process.version,
     });
   } catch (e) {

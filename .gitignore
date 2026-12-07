@@ -40,3 +40,4 @@ next-env.d.ts
 .content-collections
 
 /src/generated/prisma
+.neon

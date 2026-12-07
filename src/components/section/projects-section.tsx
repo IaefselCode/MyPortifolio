@@ -1,5 +1,6 @@
 import BlurFade from "@/components/magicui/blur-fade";
 import { ProjectCard } from "@/components/project-card";
+import { fileUrl } from "@/lib/file-url";
 
 const BLUR_FADE_DELAY = 0.04;
 
@@ -51,8 +52,8 @@ export default function ProjectsSection({ projects }: { projects: Project[] }) {
                 dates={project.dates}
                 active={project.active}
                 tags={project.technologies.map((t) => t.name)}
-                image={project.image}
-                video={project.video}
+                image={fileUrl(project.image)}
+                video={fileUrl(project.video)}
                 links={project.links}
               />
             </BlurFade>

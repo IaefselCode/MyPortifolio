@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/accordion";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { fileUrl } from "@/lib/file-url";
 import Markdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
 
@@ -43,7 +44,7 @@ export default function WorkSection({ work }: { work: any[] }) {
           <AccordionTrigger className="hover:no-underline p-0 cursor-pointer transition-colors rounded-none group [&>svg]:hidden">
             <div className="flex items-center gap-x-3 justify-between w-full text-left">
               <div className="flex items-center gap-x-3 flex-1 min-w-0">
-                <LogoImage src={w.logoUrl} alt={w.company} />
+                <LogoImage src={fileUrl(w.logoUrl)} alt={w.company} />
                 <div className="flex-1 min-w-0 gap-0.5 flex flex-col">
                   <div className="font-semibold leading-none flex items-center gap-2">
                     {w.company}

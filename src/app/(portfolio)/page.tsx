@@ -2,6 +2,7 @@
 import BlurFade from "@/components/magicui/blur-fade";
 import BlurFadeText from "@/components/magicui/blur-fade-text";
 import TopNav from "@/components/top-nav";
+import Navbar from "@/components/navbar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getPortfolioData, type PortfolioData } from "@/lib/portfolio";
 import Link from "next/link";
@@ -13,6 +14,7 @@ import ProjectsSection from "@/components/section/projects-section";
 import WorkSection from "@/components/section/work-section";
 import SkillsSection from "@/components/section/skills-section";
 import { getIcon } from "@/lib/icons-map";
+import { fileUrl } from "@/lib/file-url";
 import GitHubActivity from "@/components/github-activity";
 import { ArrowUpRight, MapPin, Mail, Globe, FileDown } from "lucide-react";
 
@@ -72,6 +74,7 @@ export default async function Page() {
   ];
 
   return (
+    <>
     <main className="min-h-dvh flex flex-col gap-14 relative">
       <TopNav sections={visibleSections} />
       <section id="hero">
@@ -116,7 +119,7 @@ export default async function Page() {
               {profile.cvUrl && (
                 <BlurFade delay={BLUR_FADE_DELAY} className="mt-2">
                   <a
-                    href={profile.cvUrl}
+                    href={fileUrl(profile.cvUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
@@ -129,7 +132,7 @@ export default async function Page() {
             </div>
             <BlurFade delay={BLUR_FADE_DELAY} className="order-1 md:order-2 flex flex-col items-center gap-2">
               <Avatar className="size-24 md:size-32 border rounded-full shadow-lg ring-4 ring-muted">
-                <AvatarImage alt={profile.name} src={profile.avatarUrl} />
+                <AvatarImage alt={profile.name} src={fileUrl(profile.avatarUrl)} />
                 <AvatarFallback>{profile.initials}</AvatarFallback>
               </Avatar>
               {profile.initials && (
@@ -200,7 +203,7 @@ export default async function Page() {
                     <div className="flex items-center gap-x-3 flex-1 min-w-0">
                       {edu.logoUrl ? (
                         <img
-                          src={edu.logoUrl}
+                          src={fileUrl(edu.logoUrl)}
                           alt={edu.school}
                           className="size-8 md:size-10 p-1 border rounded-full shadow ring-2 ring-border overflow-hidden object-contain flex-none"
                         />
@@ -264,5 +267,12 @@ export default async function Page() {
       )}
 
     </main>
+    <Navbar
+      navbarItems={data.navbarItems || []}
+      socialLinks={socialLinks}
+      tel={profile.tel}
+      email={profile.email}
+    />
+    </>
   );
 }
