@@ -1,8 +1,47 @@
 import { NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
+import sharp from "sharp";
 import { deleteFile } from "@/lib/delete-file";
 import { filesClient, hasFileStorage, UPLOADS_BUCKET } from "@/lib/files";
+
+/** Longest edge kept for stored images; larger uploads are downscaled. */
+const MAX_IMAGE_EDGE = 1600;
+
+/**
+ * Shrinks raster images to WebP so pages load less data. GIFs keep their
+ * animation, SVGs stay vector, and non-images (video, PDF) pass through.
+ * On any failure the original bytes are uploaded instead of failing the request.
+ */
+async function optimizeImage(
+  buffer: Buffer,
+  type: string,
+): Promise<{ buffer: Buffer; ext: string; contentType: string } | null> {
+  const convertible =
+    type.startsWith("image/") &&
+    !type.includes("svg") &&
+    type !== "image/gif" &&
+    type !== "image/webp" &&
+    type !== "image/avif";
+  if (!convertible) return null;
+
+  try {
+    const optimized = await sharp(buffer)
+      .rotate()
+      .resize({
+        width: MAX_IMAGE_EDGE,
+        height: MAX_IMAGE_EDGE,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 82, effort: 4 })
+      .toBuffer();
+    return { buffer: optimized, ext: "webp", contentType: "image/webp" };
+  } catch (e) {
+    console.error("Image optimization failed, storing original:", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
 
 export async function POST(req: Request) {
   try {
@@ -13,15 +52,16 @@ export async function POST(req: Request) {
     const oldUrl = formData.get("oldUrl") as string | null;
     if (oldUrl) await deleteFile(oldUrl);
 
-    const ext = file.name.split(".").pop();
+    const original = Buffer.from(await file.arrayBuffer());
+    const optimized = await optimizeImage(original, file.type || "");
+    const buffer = optimized?.buffer ?? original;
+    const ext = optimized?.ext ?? file.name.split(".").pop()?.toLowerCase() ?? "bin";
+    const contentType = optimized?.contentType ?? (file.type || "application/octet-stream");
     const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     const key = `uploads/${filename}`;
 
     if (hasFileStorage()) {
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const stored = await filesClient().upload(key, buffer, {
-        contentType: file.type || "application/octet-stream",
-      });
+      const stored = await filesClient().upload(key, buffer, { contentType });
       const storedKey = stored.key || key;
       // The bucket is private: the key is the stored value, reads need a presigned URL.
       return NextResponse.json({ url: storedKey, key: storedKey });
@@ -37,7 +77,6 @@ export async function POST(req: Request) {
       );
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
     const uploadDir = path.join(process.cwd(), "public", "uploads");
     await mkdir(uploadDir, { recursive: true });
     await writeFile(path.join(uploadDir, filename), buffer);
