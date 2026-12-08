@@ -1,8 +1,11 @@
- 
 import { ImageResponse } from "next/og";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { DATA } from "@/data/resume";
 
-export const runtime = "edge";
+// next/og bundles resvg and yoga as WASM, which pushes this route's Edge bundle
+// past Vercel's 1 MB Edge Function limit. Render it from the Node.js runtime instead.
+export const runtime = "nodejs";
 
 export const alt = DATA.name;
 export const size = {
@@ -11,20 +14,61 @@ export const size = {
 };
 export const contentType = "image/png";
 
-const getFontData = async () => {
+const readFont = async (file: string) => {
+    const data = await readFile(join(process.cwd(), "public", "fonts", file));
+    return new Uint8Array(data).buffer;
+};
+
+let fontDataPromise:
+    | Promise<{ cabinetGrotesk: ArrayBuffer; clashDisplay: ArrayBuffer } | null>
+    | undefined;
+
+// The fonts never change, so read them once per instance.
+const getFontData = () => {
+    fontDataPromise ??= Promise.all([
+        readFont("CabinetGrotesk-Medium.ttf"),
+        readFont("ClashDisplay-Semibold.ttf"),
+    ])
+        .then(([cabinetGrotesk, clashDisplay]) => ({ cabinetGrotesk, clashDisplay }))
+        .catch((error) => {
+            console.error("Failed to load fonts:", error);
+            return null;
+        });
+    return fontDataPromise;
+};
+
+const MIME_BY_EXTENSION: Record<string, string> = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+};
+
+// The avatar is optional: a missing file or unreachable URL must not break the build
+// or the route, so any failure just renders the card without it.
+const loadAvatar = async (): Promise<string | undefined> => {
+    if (!DATA.avatarUrl) return undefined;
+
     try {
-        const [cabinetGrotesk, clashDisplay] = await Promise.all([
-            fetch(
-                new URL("../../public/fonts/CabinetGrotesk-Medium.ttf", import.meta.url)
-            ).then((res) => res.arrayBuffer()),
-            fetch(
-                new URL("../../public/fonts/ClashDisplay-Semibold.ttf", import.meta.url)
-            ).then((res) => res.arrayBuffer()),
-        ]);
-        return { cabinetGrotesk, clashDisplay };
+        if (DATA.avatarUrl.startsWith("/")) {
+            const extension = DATA.avatarUrl.slice(DATA.avatarUrl.lastIndexOf("."));
+            const data = await readFile(
+                join(process.cwd(), "public", DATA.avatarUrl)
+            );
+            return `data:${MIME_BY_EXTENSION[extension] ?? "image/png"};base64,${data.toString("base64")}`;
+        }
+
+        const response = await fetch(new URL(DATA.avatarUrl, DATA.url));
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const contentType = response.headers.get("content-type") ?? "image/png";
+        const data = Buffer.from(await response.arrayBuffer());
+        return `data:${contentType};base64,${data.toString("base64")}`;
     } catch (error) {
-        console.error("Failed to load fonts:", error);
-        return null;
+        console.warn(
+            `OpenGraph avatar unavailable (${DATA.avatarUrl}):`,
+            error instanceof Error ? error.message : error
+        );
+        return undefined;
     }
 };
 
@@ -108,18 +152,22 @@ const styles = {
 export default async function Image() {
     try {
         const fontData = await getFontData();
-        const imageUrl = DATA.avatarUrl
-            ? new URL(DATA.avatarUrl, DATA.url).toString()
-            : undefined;
+        const avatarSrc = await loadAvatar();
 
         return new ImageResponse(
             (
                 <div style={styles.outerWrapper}>
                     <div style={styles.middleWrapper}>
                         <div style={styles.wrapper}>
-                            {imageUrl && (
+                            {avatarSrc && (
                                 <div style={styles.imageSection}>
-                                    <img src={imageUrl} alt={DATA.name} style={styles.image} />
+                                    <img
+                                        src={avatarSrc}
+                                        alt={DATA.name}
+                                        width={140}
+                                        height={140}
+                                        style={styles.image}
+                                    />
                                 </div>
                             )}
                             <div style={styles.mainContainer}>
