@@ -1,15 +1,8 @@
 import { FlickeringGrid } from "@/components/magicui/flickering-grid";
 
-interface SocialLink {
-  name: string;
-  url: string;
-  icon: string;
-  navbar: boolean;
-}
-
-export default function ContactSection({ socialLinks, calLink }: { socialLinks: SocialLink[]; calLink?: string }) {
-  const xLink = socialLinks.find((s) => s.icon === "x");
-  const xUrl = xLink?.url || "#";
+export default function ContactSection({ calLink, tel }: { calLink?: string; tel?: string }) {
+  const whatsappDigits = (tel || "").replace(/\D/g, "");
+  const whatsappUrl = whatsappDigits ? `https://wa.me/${whatsappDigits}` : "";
 
   return (
     <div className="border rounded-xl p-10 relative">
@@ -47,14 +40,18 @@ export default function ContactSection({ socialLinks, calLink }: { socialLinks: 
             </>
           ) : null}
           just shoot me a dm{" "}
-          <a
-            href={xUrl.startsWith("http") ? xUrl : `https://${xUrl}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-500 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
-          >
-            with a direct question on twitter
-          </a>{" "}
+          {whatsappUrl ? (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-500 hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
+            >
+              with a direct question on WhatsApp
+            </a>
+          ) : (
+            "with a direct question"
+          )}{" "}
           and I&apos;ll respond whenever I can. I will ignore all
           soliciting.
         </p>
