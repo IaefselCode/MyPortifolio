@@ -54,7 +54,7 @@ export default function HackathonsSection({ hackathons }: { hackathons: Hackatho
           {hackathons.map((hackathon) => {
             const year = extractYear(hackathon.dates);
             return (
-            <TimelineItem key={hackathon.title + hackathon.dates} className="w-full flex items-start justify-between gap-10">
+            <TimelineItem key={hackathon.id} className="w-full flex items-start justify-between gap-10">
               <TimelineConnectItem className="flex items-start justify-center">
                 {hackathon.image ? (
                   <img
