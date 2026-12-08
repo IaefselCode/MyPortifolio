@@ -2,7 +2,13 @@
 import { useEffect, useState } from "react";
 import FileUpload from "@/components/file-upload";
 
-const emptyForm = { title: "", href: "", dates: "", description: "", image: "", video: "", technologies: "", links: "" };
+const emptyForm = { title: "", href: "", dates: "", description: "", image: "", video: "", technologies: "", github: "" };
+
+function isGitHubLink(link: { type?: string; href?: string; icon?: string }) {
+  const type = (link.type || "").toLowerCase();
+  const icon = (link.icon || "").toLowerCase();
+  return type === "github" || icon === "github" || (link.href || "").toLowerCase().startsWith("https://github.com/");
+}
 
 export default function ProjectsPage() {
   const [items, setItems] = useState<any[]>([]);
@@ -15,7 +21,14 @@ export default function ProjectsPage() {
 
   async function handleSave() {
     const techs = form.technologies.split(",").map((s) => s.trim()).filter(Boolean);
-    const body = { title: form.title, href: form.href, dates: form.dates, description: form.description, image: form.image, video: form.video, technologies: techs, links: [], active: true };
+    const otherLinks = (editing?.links || [])
+      .filter((link: any) => !isGitHubLink(link))
+      .map((link: any) => ({ type: link.type, href: link.href, icon: link.icon }));
+    const githubUrl = form.github.trim();
+    const links = githubUrl
+      ? [...otherLinks, { type: "GitHub", href: githubUrl, icon: "github" }]
+      : otherLinks;
+    const body = { title: form.title, href: form.href, dates: form.dates, description: form.description, image: form.image, video: form.video, technologies: techs, links, active: true };
 
     if (editing?.id) {
       await fetch(`/api/projects/${editing.id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -40,7 +53,7 @@ export default function ProjectsPage() {
       title: item.title || "", href: item.href || "", dates: item.dates || "", description: item.description || "",
       image: item.image || "", video: item.video || "",
       technologies: (item.technologies || []).map((t: any) => t.name || t).join(", "),
-      links: "",
+      github: (item.links || []).find(isGitHubLink)?.href || "",
     });
   }
 
@@ -65,6 +78,10 @@ export default function ProjectsPage() {
                 <input value={form[field as keyof typeof form]} onChange={(e) => setForm({ ...form, [field]: e.target.value })} className="w-full px-3 py-2 border border-border rounded-lg bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
               </div>
             ))}
+            <div>
+              <label className="text-xs font-medium block mb-1">GitHub Repo URL</label>
+              <input value={form.github} onChange={(e) => setForm({ ...form, github: e.target.value })} placeholder="https://github.com/user/repo" className="w-full px-3 py-2 border border-border rounded-lg bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+            </div>
             <div>
               <label className="text-xs font-medium block mb-1">Image</label>
               <FileUpload value={form.image || ""} onChange={(url) => setForm({ ...form, image: url })} />
