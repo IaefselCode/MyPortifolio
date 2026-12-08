@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 const ICONS = [
-  "github", "linkedin", "x", "youtube",
+  "home", "github", "linkedin", "x", "youtube",
   "instagram", "facebook", "tiktok",
   "telegram", "discord", "whatsapp",
   "email", "globe",

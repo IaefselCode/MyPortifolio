@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, User, Code, Briefcase, GraduationCap, FolderKanban, Trophy, Mail, Settings, Compass } from "lucide-react";
+import { LayoutDashboard, User, Code, Briefcase, GraduationCap, FolderKanban, Trophy, Mail, Settings } from "lucide-react";
 
 const navItems = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -14,7 +14,6 @@ const navItems = [
   { href: "/dashboard/projects", label: "Projects", icon: FolderKanban },
   { href: "/dashboard/hackathons", label: "Hackathons", icon: Trophy },
   { href: "/dashboard/contact", label: "Contact", icon: Mail },
-  { href: "/dashboard/navigation", label: "Navigation", icon: Compass },
   { href: "/dashboard/account", label: "Account", icon: Settings },
 ];
 
