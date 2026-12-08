@@ -9,6 +9,9 @@ const nextConfig = {
       "./node_modules/@img/**/*",
       "./node_modules/.pnpm/@img+sharp-libvips-linux-x64@*/node_modules/@img/sharp-libvips-linux-x64/**/*",
     ],
+    // opengraph-image reads these from disk; public/ is only available to the
+    // route if it is traced into the output.
+    "/opengraph-image": ["./public/fonts/**", "./public/me.png"],
   },
   async headers() {
     return [
