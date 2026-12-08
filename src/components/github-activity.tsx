@@ -49,16 +49,24 @@ function getTooltipBorderClass(count: number): string {
   return "border-neutral-600 dark:border-neutral-400";
 }
 
+function getTooltipDateClass(count: number): string {
+  if (count === 0) return "text-neutral-500 dark:text-neutral-500";
+  if (count <= 2) return "text-neutral-600 dark:text-neutral-400";
+  if (count <= 5) return "text-neutral-700 dark:text-neutral-300";
+  if (count <= 10) return "text-neutral-800 dark:text-neutral-200";
+  return "text-neutral-900 dark:text-neutral-100";
+}
+
 function Legend() {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
       <span>Less</span>
       <div className="flex gap-1">
-        <div className="w-3 h-3 rounded-[2px] bg-neutral-200 dark:bg-[#161616]" />
-        <div className="w-3 h-3 rounded-[2px] bg-green-300 dark:bg-green-900" />
-        <div className="w-3 h-3 rounded-[2px] bg-green-400 dark:bg-green-700" />
-        <div className="w-3 h-3 rounded-[2px] bg-green-500 dark:bg-green-500" />
-        <div className="w-3 h-3 rounded-[2px] bg-green-600 dark:bg-green-300" />
+        <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-[1px] bg-neutral-200 dark:bg-[#161616]" />
+        <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-[1px] bg-green-300 dark:bg-green-900" />
+        <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-[1px] bg-green-400 dark:bg-green-700" />
+        <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-[1px] bg-green-500 dark:bg-green-500" />
+        <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-[1px] bg-green-600 dark:bg-green-300" />
       </div>
       <span>More</span>
     </div>
@@ -125,6 +133,16 @@ export default function GitHubActivity({ username }: { username: string }) {
     return () => controller.abort();
   }, [username]);
 
+  useEffect(() => {
+    function handleOutsidePointer(e: PointerEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setTooltip(null);
+      }
+    }
+    document.addEventListener("pointerdown", handleOutsidePointer);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointer);
+  }, []);
+
   const { filteredWeeks, monthLabels } = useMemo(() => {
     if (!data) return { filteredWeeks: [], monthLabels: [] as { month: string; weekIndex: number }[] };
 
@@ -145,7 +163,12 @@ export default function GitHubActivity({ username }: { username: string }) {
       if (week.contributionDays.length > 0) {
         const month = new Date(week.contributionDays[0].date).getUTCMonth();
         if (month !== lastMonth) {
-          labels.push({ month: MONTHS[month], weekIndex });
+          // Avoid overlapping labels if the first partial week changes month immediately.
+          if (labels.length > 0 && weekIndex - labels[labels.length - 1].weekIndex < 3) {
+            labels[labels.length - 1] = { month: MONTHS[month], weekIndex };
+          } else {
+            labels.push({ month: MONTHS[month], weekIndex });
+          }
           lastMonth = month;
         }
       }
@@ -154,31 +177,52 @@ export default function GitHubActivity({ username }: { username: string }) {
     return { filteredWeeks: filtered, monthLabels: labels };
   }, [data]);
 
+  function showCellTooltip(
+    target: HTMLDivElement,
+    date: string,
+    count: number,
+  ) {
+    if (!containerRef.current) return;
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const cellRect = target.getBoundingClientRect();
+    const rawX = cellRect.left - containerRect.left + cellRect.width / 2;
+    const minEdge = Math.min(88, containerRect.width / 2);
+    const clampedX = Math.min(Math.max(rawX, minEdge), containerRect.width - minEdge);
+
+    setTooltip({
+      username,
+      date,
+      count,
+      x: clampedX,
+      y: cellRect.top - containerRect.top,
+    });
+  }
+
   if (loading || error || !data) {
     return (
-      <div className="border border-border rounded-xl p-4 bg-card w-full">
-        <div className="flex justify-between text-xs text-muted-foreground mb-2 px-1">
+      <div className="opacity-80 hover:opacity-100 transition-opacity w-full">
+        <div className="flex justify-between text-[10px] sm:text-xs text-neutral-600 dark:text-neutral-400 mb-2 px-0.5 sm:px-1">
           {MONTHS.map((month) => (
             <span key={month}>{month}</span>
           ))}
         </div>
         <div className="w-full overflow-hidden">
-          <div className="flex gap-1 w-full">
+          <div className="flex gap-[2px] sm:gap-1 w-full">
             {SKELETON_WEEKS.map((week, wi) => (
-              <div key={wi} className="flex flex-col gap-1 flex-1">
+              <div key={wi} className="flex flex-col gap-[2px] sm:gap-1 flex-1">
                 {week.map((_, di) => (
                   <div
                     key={di}
-                    className={`aspect-square w-full rounded-[2px] bg-neutral-200 dark:bg-[#161616] ${loading ? "animate-pulse" : ""}`}
+                    className={`aspect-square w-full rounded-[1px] sm:rounded-[2px] bg-neutral-200 dark:bg-[#161616] ${loading ? "animate-pulse" : ""}`}
                   />
                 ))}
               </div>
             ))}
           </div>
         </div>
-        <div className="flex justify-between items-center mt-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap justify-between items-center gap-2 mt-3 text-xs text-neutral-600 dark:text-neutral-400">
           <span>
-            {loading ? "Loading contributions…" : "Unable to load contributions"}
+            {loading ? "Loading contributions…" : "Unable to load data"}
           </span>
           <Legend />
         </div>
@@ -189,23 +233,25 @@ export default function GitHubActivity({ username }: { username: string }) {
   return (
     <div
       ref={containerRef}
-      className="border border-border rounded-xl p-4 bg-card relative w-full"
+      className="opacity-80 hover:opacity-100 transition-opacity relative w-full"
     >
       {activeTooltip && (
         <div
-          className={`absolute z-50 px-3 py-1.5 text-xs bg-popover text-popover-foreground border ${getTooltipBorderClass(activeTooltip.count)} rounded-md shadow-lg pointer-events-none whitespace-nowrap`}
+          className={`absolute z-50 px-3 py-2 text-xs bg-white dark:bg-[#0a0a0a] border ${getTooltipBorderClass(activeTooltip.count)} rounded-md shadow-lg pointer-events-none whitespace-nowrap`}
           style={{
             left: activeTooltip.x,
-            top: activeTooltip.y - 38,
+            top: activeTooltip.y - 40,
             transform: "translateX(-50%)",
           }}
         >
-          <span className="font-medium">{activeTooltip.date}</span>: {activeTooltip.count}{" "}
-          contribution{activeTooltip.count !== 1 ? "s" : ""}
+          <span className={getTooltipDateClass(activeTooltip.count)}>
+            {activeTooltip.date}
+          </span>
+          : {activeTooltip.count} contribution{activeTooltip.count !== 1 ? "s" : ""}
         </div>
       )}
 
-      <div className="relative text-xs text-muted-foreground mb-2 h-4 w-full">
+      <div className="relative text-[10px] sm:text-xs text-neutral-600 dark:text-neutral-400 mb-2 h-4 w-full">
         {monthLabels.map((item) => (
           <span
             key={`${item.month}-${item.weekIndex}`}
@@ -218,25 +264,19 @@ export default function GitHubActivity({ username }: { username: string }) {
       </div>
 
       <div className="w-full">
-        <div className="flex gap-1 w-full">
+        <div className="flex gap-[2px] sm:gap-1 w-full">
           {filteredWeeks.map((week, wi) => (
-            <div key={wi} className="flex flex-col gap-1 flex-1">
+            <div key={wi} className="flex flex-col gap-[2px] sm:gap-1 flex-1">
               {week.contributionDays.map((day) => (
                 <div
                   key={day.date}
-                  className={`aspect-square w-full rounded-[2px] cursor-pointer ${getLevelClass(day.contributionCount)}`}
-                  onMouseEnter={(e) => {
-                    if (!containerRef.current) return;
-                    const containerRect = containerRef.current.getBoundingClientRect();
-                    const cellRect = e.currentTarget.getBoundingClientRect();
-                    setTooltip({
-                      username,
-                      date: day.date,
-                      count: day.contributionCount,
-                      x: cellRect.left - containerRect.left + cellRect.width / 2,
-                      y: cellRect.top - containerRect.top,
-                    });
-                  }}
+                  className={`aspect-square w-full rounded-[1px] sm:rounded-[2px] cursor-pointer ${getLevelClass(day.contributionCount)}`}
+                  onMouseEnter={(e) =>
+                    showCellTooltip(e.currentTarget, day.date, day.contributionCount)
+                  }
+                  onClick={(e) =>
+                    showCellTooltip(e.currentTarget, day.date, day.contributionCount)
+                  }
                   onMouseLeave={() => setTooltip(null)}
                 />
               ))}
@@ -245,19 +285,10 @@ export default function GitHubActivity({ username }: { username: string }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap justify-between items-center gap-2 mt-3 text-xs text-muted-foreground">
-        <div className="flex items-center gap-2">
-          <span>{data.totalContributions.toLocaleString()} contributions in the last year</span>
-          <span>&middot;</span>
-          <a
-            href={`https://github.com/${username}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:underline text-foreground/80"
-          >
-            @{username}
-          </a>
-        </div>
+      <div className="flex flex-wrap justify-between items-center gap-2 mt-3 text-xs text-neutral-600 dark:text-neutral-400">
+        <span>
+          {data.totalContributions.toLocaleString()} contributions in the last year
+        </span>
         <Legend />
       </div>
     </div>
