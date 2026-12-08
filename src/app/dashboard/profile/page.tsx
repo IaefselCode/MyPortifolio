@@ -51,7 +51,13 @@ export default function ProfilePage() {
               onChange={(e) => setForm({ ...form, [key]: e.target.value })}
               className="w-full px-3 py-2 border border-border rounded-lg bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               rows={key === "description" || key === "summary" ? 3 : 1}
-              placeholder={key === "calLink" ? "https://cal.com/username/15-min" : ""}
+              placeholder={
+                key === "calLink"
+                  ? "https://cal.com/username/15-min"
+                  : key === "githubUsername"
+                    ? "username or https://github.com/username"
+                    : ""
+              }
             />
           </div>
         ))}
