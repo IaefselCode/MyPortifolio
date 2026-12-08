@@ -18,7 +18,7 @@ async function main() {
     data: {
       name: "Dillion Verma",
       initials: "DV",
-      url: "https://dillion.io",
+      url: "https://davidmodestus.com",
       location: "San Francisco, CA",
       locationLink: "https://www.google.com/maps/place/sanfrancisco",
       description:

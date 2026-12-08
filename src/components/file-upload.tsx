@@ -35,8 +35,18 @@ export default function FileUpload({
       )
         formData.append("oldUrl", value);
       const res = await fetch("/api/upload", { method: "POST", body: formData });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Upload failed");
+      // A crashed request handler answers with an HTML error page, so parse the
+      // body defensively instead of assuming JSON.
+      const raw = await res.text();
+      let data: { url?: string; key?: string; error?: string } = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch {
+        throw new Error(
+          `Upload failed (HTTP ${res.status}). The server did not return JSON — check the deployment logs.`,
+        );
+      }
+      if (!res.ok) throw new Error(data.error || `Upload failed (HTTP ${res.status})`);
       if (data.url) onChange(data.url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");

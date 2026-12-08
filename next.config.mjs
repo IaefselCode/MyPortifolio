@@ -1,6 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // sharp loads libvips through dlopen, so bundle tracing does not see it and the
+  // deployed function can fail with ERR_DLOPEN_FAILED. Include it explicitly for
+  // the upload route only (libvips is tens of megabytes).
+  outputFileTracingIncludes: {
+    "/api/upload": [
+      "./node_modules/@img/**/*",
+      "./node_modules/.pnpm/@img+sharp-libvips-linux-x64@*/node_modules/@img/sharp-libvips-linux-x64/**/*",
+    ],
+  },
   async headers() {
     return [
       {

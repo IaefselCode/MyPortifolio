@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
-import sharp from "sharp";
 import { deleteFile } from "@/lib/delete-file";
 import { filesClient, hasFileStorage, UPLOADS_BUCKET } from "@/lib/files";
 
@@ -26,6 +25,10 @@ async function optimizeImage(
   if (!convertible) return null;
 
   try {
+    // Imported lazily: `sharp` ships a native binary, and on a host where that
+    // binary is missing a static import takes the whole route down before it can
+    // answer. Failing here only means the original bytes are stored instead.
+    const { default: sharp } = await import("sharp");
     const optimized = await sharp(buffer)
       .rotate()
       .resize({
@@ -67,7 +70,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ url: storedKey, key: storedKey });
     }
 
-    if (process.env.VERCEL_ENV === "production") {
+    // Serverless filesystems are read-only, so the local-disk fallback only
+    // applies when running `next dev` on a machine with a writable project.
+    if (process.env.VERCEL || process.env.VERCEL_ENV === "production") {
       return NextResponse.json(
         {
           error:
@@ -90,12 +95,23 @@ export async function POST(req: Request) {
 
 export async function GET() {
   try {
+    // Diagnostic: on serverless hosts `sharp`'s native library may be missing from
+    // the deployed function, which silently disables WebP conversion.
+    let sharpStatus: string;
+    try {
+      const { default: sharp } = await import("sharp");
+      sharpStatus = `ok ${sharp.versions?.sharp ?? ""}`.trim();
+    } catch (e) {
+      sharpStatus = `error: ${e instanceof Error ? e.message : String(e)}`;
+    }
+
     return NextResponse.json({
       env: process.env.VERCEL_ENV || "not set",
       provider: "neon-object-storage",
       bucket: UPLOADS_BUCKET,
       hasFileStorage: hasFileStorage(),
       node: process.version,
+      sharp: sharpStatus,
     });
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 500 });
