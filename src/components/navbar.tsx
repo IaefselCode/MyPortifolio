@@ -66,7 +66,7 @@ export default function Navbar({ navbarItems, socialLinks, tel, email }: NavbarP
           <DockBtn key={item.href} href={item.href} icon={iconMap[item.icon] || getIcon(item.icon, { className: "size-full rounded-sm overflow-hidden object-contain" })} label={item.label} external={item.href.startsWith("http")} />
         ))}
         {shownSocials.map((social) => (
-          <DockBtn key={social.id} href={social.url} icon={getIcon(social.icon, { className: "size-full rounded-sm overflow-hidden object-contain" }) || getIcon("globe", { className: "size-full rounded-sm overflow-hidden object-contain" })} label={social.name} external />
+          <DockBtn key={social.id} href={social.url} icon={getIcon(social.icon, { className: "size-full rounded-sm overflow-hidden object-contain" }) || getIcon("globe", { className: "size-full rounded-sm overflow-hidden object-contain" })} label={social.name} external={social.url.startsWith("http")} />
         ))}
         {tel && (
           <DockBtn href={`https://wa.me/${tel.replace(/\D/g, "")}`} icon={getIcon("whatsapp", { className: "size-full rounded-sm overflow-hidden object-contain" })} label="WhatsApp" external />
