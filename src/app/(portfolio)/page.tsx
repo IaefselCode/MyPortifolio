@@ -135,9 +135,6 @@ export default async function Page() {
                 <AvatarImage alt={profile.name} src={fileUrl(profile.avatarUrl)} />
                 <AvatarFallback>{profile.initials}</AvatarFallback>
               </Avatar>
-              {profile.initials && (
-                <span className="text-xs text-muted-foreground font-medium">{profile.initials}</span>
-              )}
             </BlurFade>
           </div>
         </div>
