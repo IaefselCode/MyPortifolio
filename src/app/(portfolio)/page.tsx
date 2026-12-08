@@ -258,7 +258,7 @@ export default async function Page() {
       {socialLinks.length > 0 && (
         <section id="contact">
           <BlurFade delay={BLUR_FADE_DELAY * 16}>
-            <ContactSection socialLinks={socialLinks} calLink={profile.calLink} />
+            <ContactSection calLink={profile.calLink} tel={profile.tel} />
           </BlurFade>
         </section>
       )}
