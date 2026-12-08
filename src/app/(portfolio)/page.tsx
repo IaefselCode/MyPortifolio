@@ -16,6 +16,7 @@ import SkillsSection from "@/components/section/skills-section";
 import { getIcon } from "@/lib/icons-map";
 import { fileUrl } from "@/lib/file-url";
 import GitHubActivity from "@/components/github-activity";
+import { resolveGitHubUsername } from "@/lib/github";
 import { ArrowUpRight, MapPin, Mail, Globe, FileDown } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -62,6 +63,7 @@ export default async function Page() {
   const hackathons = data.hackathons || [];
   const work = data.work || [];
   const socialLinks = data.socialLinks || [];
+  const githubUsername = resolveGitHubUsername(socialLinks, profile.githubUsername);
 
   const visibleSections = [
     ...(profile.summary ? [{ id: "about", label: "About" }] : []),
@@ -155,14 +157,14 @@ export default async function Page() {
           </div>
         </section>
       )}
-      {profile.githubUsername && (
+      {githubUsername && (
         <section id="github">
           <div className="flex min-h-0 flex-col gap-y-4">
             <BlurFade delay={BLUR_FADE_DELAY * 3}>
               <h2 className="text-xl font-bold">GitHub Activity</h2>
             </BlurFade>
             <BlurFade delay={BLUR_FADE_DELAY * 4}>
-              <GitHubActivity username={profile.githubUsername} />
+              <GitHubActivity key={githubUsername} username={githubUsername} />
             </BlurFade>
           </div>
         </section>
